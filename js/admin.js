@@ -8,6 +8,9 @@
     user: null,
     donations: [],
     expenses: [],
+    submissions: [],
+    verifySel: null,
+    verifyHistory: false,
     settings: RA.settings(null),
     loaded: { d: false, e: false, s: false },
     unsubs: [],
@@ -146,6 +149,23 @@
         onErr
       ),
       fs.onSnapshot(
+        fs.collection(db, "submissions"),
+        (snap) => {
+          state.submissions = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => RA.toMillis(b.createdAt) - RA.toMillis(a.createdAt));
+          updateVerifyBadge();
+          if (ready() && state.tab === "verify") renderVerify(true);
+          else if (ready() && state.tab === "summary") renderSummary();
+        },
+        (err) => {
+          // older rules without "submissions": keep the rest of the panel working
+          console.warn("submissions:", err.message);
+          state.submissionsError = err.message;
+          if (ready() && state.tab === "verify") renderVerify(true);
+        }
+      ),
+      fs.onSnapshot(
         fs.doc(db, "public", "settings"),
         (snap) => {
           state.settings = RA.settings(snap.exists() ? snap.data() : null);
@@ -203,7 +223,7 @@
      ========================================================= */
   function currentTab() {
     const t = location.hash.replace("#", "");
-    return ["summary", "donations", "scan", "expenses", "settings"].includes(t) ? t : "summary";
+    return ["summary", "verify", "donations", "scan", "expenses", "settings"].includes(t) ? t : "summary";
   }
 
   window.addEventListener("hashchange", () => {
@@ -225,6 +245,9 @@
     switch (state.tab) {
       case "summary":
         renderSummary();
+        break;
+      case "verify":
+        renderVerify(fromData);
         break;
       case "donations":
         if (!state.built.donations) buildDonations();
@@ -290,11 +313,19 @@
       return { label: String(d.getDate()), value, title: `${RA.fmtDate(iso)}: ${peso(value)}` };
     });
 
+    const waiting = pendingSubs().length;
     viewEl("summary").innerHTML = `
       <div class="page-head">
         <div><h1>Summary</h1><p class="muted">${esc(settings.eventName)}</p></div>
         <div class="head-actions"><button type="button" class="btn btn-ghost btn-sm" id="republish">↻ Refresh public page</button></div>
       </div>
+      ${
+        waiting
+          ? `<a href="#verify" class="verify-banner"><span aria-hidden="true">🧾</span><span><strong>${waiting} receipt${waiting === 1 ? "" : "s"} waiting to verify.</strong> Donors uploaded ${
+              waiting === 1 ? "it" : "them"
+            } from the website.</span><b>Check now →</b></a>`
+          : ""
+      }
 
       <div class="card goal-card">
         <div class="goal-top">
@@ -521,6 +552,314 @@
       if (e.target.closest(".seg button, .image-actions button")) dirty = true;
     });
     m = RA.modal({ title: donation ? "Edit donation" : "Add donation", content: form, wide: true, guard: () => dirty });
+  }
+
+  /* =========================================================
+     TO VERIFY — receipts donors uploaded on the website.
+     Nothing is public until an organizer approves it here.
+     ========================================================= */
+  const pendingSubs = () => state.submissions.filter((x) => x.status === "pending");
+  const subRead = {}; // id -> Promise of the receipt read on this device
+
+  function updateVerifyBadge() {
+    const tab = $("#verifyTab");
+    if (!tab) return;
+    const n = pendingSubs().length;
+    if (n) tab.dataset.count = n > 99 ? "99+" : String(n);
+    else delete tab.dataset.count;
+    tab.setAttribute("aria-label", n ? `To verify, ${n} waiting` : "To verify");
+  }
+
+  function ago(ts) {
+    if (!ts) return "just now";
+    const min = Math.round((Date.now() - RA.toMillis(ts)) / 60000);
+    if (min < 1) return "just now";
+    if (min < 60) return `${min} min ago`;
+    const h = Math.round(min / 60);
+    if (h < 24) return `${h} hr${h === 1 ? "" : "s"} ago`;
+    const d = Math.round(h / 24);
+    return `${d} day${d === 1 ? "" : "s"} ago`;
+  }
+
+  const subAmount = (x) => Number(x.amount) || Number(x.ocr && x.ocr.amount) || 0;
+  const subRef = (x, r) => normRef((r && r.reference) || (x.ocr && x.ocr.reference));
+
+  // a short warning for the list, from what is already known
+  function subFlag(x) {
+    const ref = subRef(x);
+    if (ref && state.donations.some((d) => normRef(d.reference) === ref)) return "Same reference as a recorded donation";
+    if (ref && pendingSubs().some((o) => o.id !== x.id && subRef(o) === ref)) return "Same reference as another upload";
+    if (x.ocr && x.ocr.recipientMismatch) return "Sent to a different account?";
+    const typed = RA.round2(x.amount);
+    const read = RA.round2(x.ocr && x.ocr.amount);
+    if (typed && read && typed !== read) return "Amount differs from the receipt";
+    if (!subAmount(x)) return "Amount not readable";
+    return "";
+  }
+
+  function readSub(sub) {
+    if (!subRead[sub.id]) {
+      subRead[sub.id] =
+        sub.receipt && typeof RA.readReceipt === "function"
+          ? fetch(sub.receipt)
+              .then((res) => res.blob())
+              .then((blob) =>
+                RA.readReceipt(new File([blob], "receipt.jpg", { type: blob.type || "image/jpeg" }), {
+                  ignoreNames: [state.settings.accountName],
+                  accountName: state.settings.accountName,
+                })
+              )
+              .catch((e) => ({ error: e.message || "unreadable" }))
+          : Promise.resolve({ error: "no image" });
+    }
+    return subRead[sub.id];
+  }
+
+  function renderVerify(fromData) {
+    const el = viewEl("verify");
+    if (!state.built.verify) {
+      state.built.verify = true;
+      fromData = false;
+      el.innerHTML = `
+        <div class="page-head">
+          <div><h1>To verify</h1><p class="muted">Receipts donors uploaded on the website. Approve to record the donation and show the name on the Wall of Thanks.</p></div>
+          <div class="head-actions"><button type="button" class="btn btn-ghost btn-sm" id="verifyHistoryBtn">History</button></div>
+        </div>
+        <p class="alert alert-warn hidden" id="verifyErr"></p>
+        <div class="verify-layout">
+          <div class="verify-list" id="verifyList"></div>
+          <div class="verify-detail card" id="verifyDetail"></div>
+        </div>`;
+      $("#verifyHistoryBtn").addEventListener("click", () => {
+        state.verifyHistory = !state.verifyHistory;
+        state.verifySel = null;
+        renderVerify();
+      });
+    }
+    $("#verifyHistoryBtn").textContent = state.verifyHistory ? "← Waiting receipts" : "History";
+    const errBox = $("#verifyErr");
+    errBox.classList.toggle("hidden", !state.submissionsError);
+    if (state.submissionsError)
+      errBox.innerHTML = `Can’t load uploaded receipts (${esc(state.submissionsError)}). Publish the updated rules from <code>firestore.rules</code> in the Firebase console.`;
+
+    const list = state.verifyHistory ? state.submissions.filter((x) => x.status !== "pending").slice(0, 60) : pendingSubs();
+    const before = state.verifySel;
+    if (!list.some((x) => x.id === state.verifySel)) state.verifySel = list.length ? list[0].id : null;
+    paintVerifyList(list);
+    if (!fromData || before !== state.verifySel) paintVerifyDetail();
+  }
+
+  function paintVerifyList(list) {
+    const box = $("#verifyList");
+    if (!list.length) {
+      box.innerHTML = state.verifyHistory
+        ? '<div class="empty-state"><p>No approved or rejected receipts yet.</p></div>'
+        : '<div class="empty-state"><div class="empty-icon" aria-hidden="true">🎉</div><p><strong>All caught up!</strong><br />New receipts from donors will show up here.</p></div>';
+      return;
+    }
+    box.innerHTML = list
+      .map((x) => {
+        const pending = x.status === "pending";
+        const flag = pending ? subFlag(x) : "";
+        const amt = subAmount(x);
+        const sub = pending
+          ? flag
+            ? `<small class="vi-flag">⚠️ ${esc(flag)}</small>`
+            : `<small class="muted">${esc([x.ocr && x.ocr.method, ago(x.createdAt)].filter(Boolean).join(" · "))}</small>`
+          : `<small class="${x.status === "approved" ? "vi-ok" : "vi-flag"}">${x.status === "approved" ? "✓ Approved" : "✗ Rejected"} · ${esc(ago(x.handledAt))}</small>`;
+        return `<button type="button" class="verify-item${x.id === state.verifySel ? " on" : ""}" data-id="${esc(x.id)}">
+            <span class="vi-avatar" aria-hidden="true">${esc(x.anonymous ? "★" : RA.initials(x.donorName))}</span>
+            <span class="vi-main"><strong>${esc(x.donorName || "No name")}</strong>${sub}</span>
+            <span class="vi-amt">${amt ? esc(peso(amt)) : "₱ ?"}</span>
+          </button>`;
+      })
+      .join("");
+    box.querySelectorAll(".verify-item").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.verifySel = b.dataset.id;
+        box.querySelectorAll(".verify-item").forEach((o) => o.classList.toggle("on", o === b));
+        paintVerifyDetail();
+        if (window.innerWidth < 900) $("#verifyDetail").scrollIntoView({ behavior: "smooth", block: "start" });
+      })
+    );
+  }
+
+  function paintVerifyDetail() {
+    const box = $("#verifyDetail");
+    const sub = state.submissions.find((x) => x.id === state.verifySel);
+    box.classList.toggle("is-empty", !sub);
+    if (!sub) {
+      box.innerHTML = `<p class="muted">${state.verifyHistory ? "Pick a receipt to see what happened to it." : "When donors upload receipts, you’ll check them here."}</p>`;
+      return;
+    }
+    const shownAs = sub.anonymous ? RA.ANON_NAME : sub.donorName;
+    const extra = `
+      ${sub.message ? `<p><strong>Message for the kids:</strong> ${esc(sub.message)}</p>` : ""}
+      ${sub.contact ? `<p><strong>Contact:</strong> ${esc(sub.contact)} <span class="muted">(organizers only)</span></p>` : ""}
+      <p><strong>Wants to be shown as:</strong> ${esc(shownAs)}</p>`;
+
+    if (sub.status !== "pending") {
+      box.innerHTML = `
+        <h2 class="panel-title">${esc(sub.donorName)}</h2>
+        <p class="${sub.status === "approved" ? "vi-ok" : "vi-flag"}"><strong>${sub.status === "approved" ? "✓ Approved" : "✗ Rejected"}</strong>
+          ${sub.handledBy ? " by " + esc(sub.handledBy) : ""} · ${esc(ago(sub.handledAt))}</p>
+        ${sub.reason ? `<p><strong>Reason:</strong> ${esc(sub.reason)}</p>` : ""}
+        <div class="vd-extra">${extra}</div>
+        <p class="muted small">${sub.status === "approved" ? "The donation is in the Donations tab, with a copy of the receipt." : "The receipt image was removed after review."}</p>`;
+      return;
+    }
+
+    box.innerHTML = `
+      <div class="vd-grid">
+        <div class="vd-receipt">
+          ${
+            sub.receipt
+              ? `<button type="button" class="vd-img" data-zoom aria-label="Open the receipt full size"><img src="${sub.receipt}" alt="Receipt uploaded by ${esc(sub.donorName)}" /></button>
+                 <small class="muted">Uploaded ${esc(ago(sub.createdAt))} · tap to enlarge</small>`
+              : '<p class="muted">No image was uploaded.</p>'
+          }
+        </div>
+        <div class="vd-main">
+          <ul class="vd-checks" data-checks><li class="vc-wait"><span class="spinner" aria-hidden="true"></span>Checking the receipt…</li></ul>
+          <div class="vd-extra">${extra}</div>
+          <p class="vd-help">Check the details against the photo, fix anything that’s wrong, then approve.</p>
+          <div data-form></div>
+          <button type="button" class="btn btn-ghost vd-reject" data-reject>✗ Reject this receipt…</button>
+        </div>
+      </div>`;
+
+    const zoom = $("[data-zoom]", box);
+    if (zoom) zoom.addEventListener("click", () => RA.viewImage(sub.receipt, "Receipt from " + sub.donorName));
+    $("[data-reject]", box).addEventListener("click", () => openReject(sub));
+
+    const o = sub.ocr || {};
+    const created = sub.createdAt && typeof sub.createdAt.toDate === "function" ? RA.toISODate(sub.createdAt.toDate()) : RA.todayISO();
+    const notes = [
+      "Uploaded by the donor on the website.",
+      sub.message ? `Message: “${sub.message}”` : "",
+      sub.contact ? `Contact: ${sub.contact}` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const form = donationForm(
+      {
+        type: "cash",
+        donorName: sub.donorName,
+        anonymous: !!sub.anonymous,
+        amount: subAmount(sub) || "",
+        reference: o.reference || "",
+        date: o.date || created,
+        method: RA.METHODS.includes(o.method) ? o.method : "GCash",
+        notes,
+        receiptThumb: sub.receipt || "",
+      },
+      {
+        submitLabel: "✓ Approve & add to Wall",
+        onSaved: async (p) => {
+          try {
+            await markHandled(sub, "approved");
+            RA.toast(`Approved ✓ ${p.anonymous ? "A kind-hearted donor" : p.displayName || p.donorName} is now on the Wall of Thanks`);
+          } catch (e) {
+            RA.toast("Donation saved, but couldn’t update the upload: " + e.message);
+          }
+        },
+      }
+    );
+    $("[data-form]", box).appendChild(form);
+
+    const id = sub.id;
+    readSub(sub).then((r) => {
+      if (state.verifySel !== id || !document.contains(form)) return;
+      paintChecks(sub, r);
+      const f = form.elements;
+      // fill only what is still empty; never overwrite what the admin typed
+      if (r.reference && !f.reference.value) f.reference.value = String(r.reference).replace(/\s+/g, "");
+      if (r.amount && !f.amount.value) f.amount.value = r.amount;
+      if (r.method && RA.METHODS.includes(r.method) && !o.method) f.method.value = r.method;
+      f.reference.dispatchEvent(new Event("input"));
+    });
+  }
+
+  function paintChecks(sub, r) {
+    const ul = $("#verifyDetail [data-checks]");
+    if (!ul) return;
+    const items = [];
+    const ok = (t) => items.push(`<li class="vc-ok">✓ ${t}</li>`);
+    const warn = (t) => items.push(`<li class="vc-warn">⚠️ ${t}</li>`);
+    const info = (t) => items.push(`<li class="vc-info">– ${t}</li>`);
+    const acct = state.settings.accountName;
+    if (r.error) info("Couldn’t read the image automatically. Check the photo yourself.");
+
+    if (r.recipientMismatch && r.recipient) warn(`Receipt shows the money went to <strong>${esc(r.recipient)}</strong>, not ${esc(acct)}.`);
+    else if (r.recipient) ok(`Sent to ${esc(acct)}`);
+    else if (!r.error) info("Couldn’t find the receiving account on the receipt. Check the photo.");
+
+    const ref = subRef(sub, r);
+    const dupDon = ref && state.donations.find((d) => normRef(d.reference) === ref);
+    const dupSub = ref && pendingSubs().find((x) => x.id !== sub.id && subRef(x) === ref);
+    if (dupDon) warn(`This reference number is already recorded for <strong>${esc(dupDon.donorName)}</strong>. It may be a duplicate.`);
+    else if (dupSub) warn(`Another uploaded receipt (from <strong>${esc(dupSub.donorName)}</strong>) has the same reference number.`);
+    else if (ref) ok("Reference number not used before");
+    else info("No reference number found on the receipt.");
+
+    const read = RA.round2(r.amount || (sub.ocr && sub.ocr.amount));
+    const typed = RA.round2(sub.amount);
+    if (read && typed && read !== typed) warn(`Donor typed ${esc(peso(typed, 2))} but the receipt shows ${esc(peso(read, 2))}.`);
+    else if (read) ok(`Amount on receipt: ${esc(peso(read, 2))}`);
+    else info("Amount not readable. Type it from the photo.");
+
+    if (r.name && typeof RA.namesMatch === "function") {
+      if (RA.namesMatch(r.name, sub.donorName)) ok("Name on receipt matches what the donor typed");
+      else info(`Name on receipt: <strong>${esc(r.name)}</strong> (donor typed ${esc(sub.donorName)})`);
+    }
+    ul.innerHTML = items.join("");
+  }
+
+  async function markHandled(sub, status, extra = {}) {
+    const { fs, db } = state.fb;
+    await fs.updateDoc(fs.doc(db, "submissions", sub.id), {
+      status,
+      receipt: "", // free up space; an approved donation keeps its own copy
+      handledAt: fs.serverTimestamp(),
+      handledBy: (state.user && state.user.email) || "",
+      ...extra,
+    });
+    delete subRead[sub.id];
+  }
+
+  function openReject(sub) {
+    const reasons = ["Not a valid receipt", "Already recorded (duplicate)", "Sent to a different account", "Not for this event", "Other"];
+    const form = document.createElement("form");
+    form.className = "form";
+    form.noValidate = true;
+    form.innerHTML = `
+      <p>Reject the receipt from <strong>${esc(sub.donorName)}</strong>? It won’t be added to donations or the Wall of Thanks.</p>
+      <fieldset class="reject-reasons"><legend class="label">Reason</legend>
+        ${reasons.map((r, i) => `<label class="check"><input type="radio" name="reason" value="${esc(r)}"${i ? "" : " checked"} /><span>${esc(r)}</span></label>`).join("")}
+      </fieldset>
+      <label class="field"><span class="label">Note (optional)</span><input name="note" maxlength="200" autocomplete="off" /></label>
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-cancel>Cancel</button>
+        <button type="submit" class="btn btn-danger" data-ok>Reject receipt</button>
+      </div>`;
+    const m = RA.modal({ title: "Reject receipt", content: form });
+    $("[data-cancel]", form).addEventListener("click", () => m.close());
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = $("[data-ok]", form);
+      btn.disabled = true;
+      btn.textContent = "Rejecting…";
+      const note = form.elements.note.value.trim();
+      try {
+        await markHandled(sub, "rejected", { reason: form.elements.reason.value + (note ? " — " + note : "") });
+        m.close();
+        RA.toast("Receipt rejected");
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = "Reject receipt";
+        RA.toast("Error: " + err.message);
+      }
+    });
   }
 
   /* =========================================================

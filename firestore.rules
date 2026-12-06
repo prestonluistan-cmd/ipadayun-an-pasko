@@ -10,6 +10,21 @@ service cloud.firestore {
         && request.auth.token.email in ['eduardsalvadorph@gmail.com', 'kai.labrague@gmail.com'];
     }
 
+    function validSubmission(d) {
+      return d.keys().hasOnly(['status', 'donorName', 'anonymous', 'message', 'contact', 'amount', 'receipt', 'ocr', 'createdAt'])
+        && d.keys().hasAll(['status', 'donorName', 'anonymous', 'receipt', 'createdAt'])
+        && d.status == 'pending'
+        && d.donorName is string && d.donorName.size() > 0 && d.donorName.size() <= 80
+        && d.anonymous is bool
+        && (!('message' in d) || (d.message is string && d.message.size() <= 300))
+        && (!('contact' in d) || (d.contact is string && d.contact.size() <= 100))
+        && (!('amount' in d) || (d.amount is number && d.amount >= 0 && d.amount <= 10000000))
+        && (!('ocr' in d) || (d.ocr is map && d.ocr.size() <= 12))
+        && d.receipt is string && d.receipt.size() <= 900000
+        && d.receipt.matches('data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+')
+        && d.createdAt == request.time;
+    }
+
     // Public site data: settings (target, QR, logos) and published stats
     // (total raised + donor names only, never individual amounts).
     match /public/{docId} {
@@ -26,6 +41,13 @@ service cloud.firestore {
     // Donation records (with amounts and receipts) are admin-only.
     match /donations/{id} {
       allow read, write: if isAdmin();
+    }
+
+    // Receipts donors upload on the website. Anyone may SEND one (as "pending"),
+    // but only admins can see, approve or reject them.
+    match /submissions/{id} {
+      allow create: if validSubmission(request.resource.data);
+      allow read, update, delete: if isAdmin();
     }
   }
 }

@@ -155,6 +155,7 @@
 
   /* ---------------- header, QR, footer ---------------- */
   function renderSettings() {
+    RA.publicSettings = settings;
     $("#eventName").textContent = settings.eventName;
     $("#tagline").textContent = settings.tagline;
     document.title = settings.eventName;

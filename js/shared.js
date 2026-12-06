@@ -17,7 +17,7 @@
     walletLabel: "InstaPay · MariBank ****5263",
     accountName: "Jinky Labrague",
     accountNumber: "",
-    receiptNote: "Scan with GCash, Maya or any bank app that supports InstaPay (your bank or e-wallet may charge a small transfer fee). After sending, message a screenshot of your receipt to our organizers so we can thank you by name!",
+    receiptNote: "Scan with GCash, Maya or any bank app that supports InstaPay (your bank or e-wallet may charge a small transfer fee). After sending, tap “Upload my receipt” so we can thank you by name!",
     contact: "",
     qrImage: "images/donation-qr.png", // built-in MariBank InstaPay QR; can be replaced in Admin > Settings
     logo1: "",

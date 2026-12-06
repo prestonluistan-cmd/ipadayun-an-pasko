@@ -145,10 +145,18 @@
             <span class="step-num" aria-hidden="true">2</span><span class="step-text">Send your preferred amount</span>
           </li>
           <li class="step">
-            <span class="step-coin" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3l1.5 3L12 7l-3.5 1L7 11 5.5 8 2 7l3.5-1zM16 12l1 2 2 1-2 1-1 2-1-2-2-1 2-1z" /></svg></span>
-            <span class="step-num" aria-hidden="true">3</span><span class="step-text">Message us your receipt &amp; watch the magic unfold</span>
+            <span class="step-coin" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg></span>
+            <span class="step-num" aria-hidden="true">3</span><span class="step-text">Upload your receipt so we can thank you</span>
           </li>
         </ol>
+        <div class="upload-cta">
+          <p class="upload-cta-title">Already sent your gift?</p>
+          <p class="upload-cta-text">Upload your receipt screenshot here. Once an organizer checks it, your name appears on the Wall of Thanks.</p>
+          <button type="button" class="btn-poster upload-btn" id="uploadBtn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>Upload my receipt
+          </button>
+          <small class="upload-cta-note">No account needed · takes about 1 minute</small>
+        </div>
       </div>
       <div class="qr-card qr-poster" id="qrCard"></div>
     </section>
@@ -201,6 +209,8 @@
   <script src="config.js"></script>
   <script src="js/shared.js"></script>
   <script src="js/public.js"></script>
+  <script src="js/ocr.js"></script>
+  <script src="js/submit.js"></script>
   <script src="js/music.js"></script>
 </body>
 </html>
