@@ -600,8 +600,8 @@
   function readSub(sub) {
     if (!subRead[sub.id]) {
       subRead[sub.id] =
-        sub.receipt && typeof RA.readReceipt === "function"
-          ? fetch(sub.receipt)
+        safeImg(sub.receipt) && typeof RA.readReceipt === "function"
+          ? fetch(safeImg(sub.receipt))
               .then((res) => res.blob())
               .then((blob) =>
                 RA.readReceipt(new File([blob], "receipt.jpg", { type: blob.type || "image/jpeg" }), {
@@ -614,6 +614,9 @@
     }
     return subRead[sub.id];
   }
+
+  // only trust real image data uploaded by the form (never a web link)
+  const safeImg = (src) => (/^data:image\/(jpeg|png|webp);base64,/.test(String(src || "")) ? src : "");
 
   function renderVerify(fromData) {
     const el = viewEl("verify");
@@ -709,12 +712,13 @@
       return;
     }
 
+    const img = safeImg(sub.receipt);
     box.innerHTML = `
       <div class="vd-grid">
         <div class="vd-receipt">
           ${
-            sub.receipt
-              ? `<button type="button" class="vd-img" data-zoom aria-label="Open the receipt full size"><img src="${sub.receipt}" alt="Receipt uploaded by ${esc(sub.donorName)}" /></button>
+            img
+              ? `<button type="button" class="vd-img" data-zoom aria-label="Open the receipt full size"><img src="${img}" alt="Receipt uploaded by ${esc(sub.donorName)}" /></button>
                  <small class="muted">Uploaded ${esc(ago(sub.createdAt))} · tap to enlarge</small>`
               : '<p class="muted">No image was uploaded.</p>'
           }
@@ -729,7 +733,7 @@
       </div>`;
 
     const zoom = $("[data-zoom]", box);
-    if (zoom) zoom.addEventListener("click", () => RA.viewImage(sub.receipt, "Receipt from " + sub.donorName));
+    if (zoom) zoom.addEventListener("click", () => RA.viewImage(img, "Receipt from " + sub.donorName));
     $("[data-reject]", box).addEventListener("click", () => openReject(sub));
 
     const o = sub.ocr || {};
@@ -751,7 +755,7 @@
         date: o.date || created,
         method: RA.METHODS.includes(o.method) ? o.method : "GCash",
         notes,
-        receiptThumb: sub.receipt || "",
+        receiptThumb: img,
       },
       {
         submitLabel: "✓ Approve & add to Wall",

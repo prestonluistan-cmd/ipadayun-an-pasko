@@ -20,8 +20,7 @@ service cloud.firestore {
         && (!('contact' in d) || (d.contact is string && d.contact.size() <= 100))
         && (!('amount' in d) || (d.amount is number && d.amount >= 0 && d.amount <= 10000000))
         && (!('ocr' in d) || (d.ocr is map && d.ocr.size() <= 12))
-        && d.receipt is string && d.receipt.size() <= 900000
-        && d.receipt.matches('data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+')
+        && d.receipt is string && d.receipt.size() > 100 && d.receipt.size() <= 900000
         && d.createdAt == request.time;
     }
 
