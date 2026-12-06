@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#3d0a0f" />
+  <meta name="robots" content="noindex" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Pasko Admin" />
+  <title>Admin · Ipadayun An Pasko</title>
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Dancing+Script:wght@700&family=Lilita+One&family=Montserrat:wght@400;500;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="admin-body">
+  <!-- LOADER (shown while the page and live data load) -->
+  <div id="loading" class="loader" role="status" aria-label="Loading the organizer panel">
+    <div class="ld-snow" aria-hidden="true"></div>
+    <svg class="ld-lights" aria-hidden="true"></svg>
+    <div class="ld-col">
+      <div class="ld-hang">
+        <span class="ld-cord" aria-hidden="true"></span>
+        <div class="ld-parol">
+          <div class="ld-glow" aria-hidden="true"></div>
+          <svg viewBox="0 0 200 260" aria-hidden="true">
+            <path d="M86 182 C 78 206, 98 222, 84 250" stroke="#d6457a" stroke-width="5" fill="none" stroke-linecap="round" />
+            <path d="M114 182 C 122 206, 102 222, 116 250" stroke="#d6457a" stroke-width="5" fill="none" stroke-linecap="round" />
+            <path d="M100 186 L100 242" stroke="#d4a537" stroke-width="3" stroke-linecap="round" />
+            <circle cx="84" cy="252" r="5" fill="#f3d27a" /><circle cx="116" cy="252" r="5" fill="#f3d27a" /><circle cx="100" cy="245" r="4" fill="#c8102e" />
+            <g class="ld-ring"><circle cx="100" cy="100" r="93" fill="none" stroke="#d4a537" stroke-width="2" stroke-dasharray="2 9" stroke-linecap="round" /></g>
+            <circle cx="100" cy="100" r="84" fill="rgba(4,40,26,.35)" stroke="#f3d27a" stroke-width="3" />
+            <path d="M100 30 L116.46 77.35 L166.57 78.37 L126.63 108.65 L141.14 156.63 L100 128 L58.86 156.63 L73.37 108.65 L33.43 78.37 L83.54 77.35 Z" fill="#c8102e" stroke="#8e0b20" stroke-width="2" stroke-linejoin="round" />
+            <path d="M100 30 L116.46 77.35 L166.57 78.37 L126.63 108.65 L141.14 156.63 L100 128 L58.86 156.63 L73.37 108.65 L33.43 78.37 L83.54 77.35 Z" fill="#d4a537" transform="translate(100 100) scale(.55) translate(-100 -100)" />
+            <circle cx="100" cy="100" r="9" fill="#fff8ec" />
+            <circle class="ld-tw" cx="184" cy="100" r="5" fill="#c8102e" style="animation-delay:0s" />
+            <circle class="ld-tw" cx="159.4" cy="159.4" r="5" fill="#f3d27a" style="animation-delay:0.18s" />
+            <circle class="ld-tw" cx="100" cy="184" r="5" fill="#d6457a" style="animation-delay:0.36s" />
+            <circle class="ld-tw" cx="40.6" cy="159.4" r="5" fill="#fff8ec" style="animation-delay:0.54s" />
+            <circle class="ld-tw" cx="16" cy="100" r="5" fill="#c8102e" style="animation-delay:0.72s" />
+            <circle class="ld-tw" cx="40.6" cy="40.6" r="5" fill="#f3d27a" style="animation-delay:0.9s" />
+            <circle class="ld-tw" cx="100" cy="16" r="5" fill="#d6457a" style="animation-delay:1.08s" />
+            <circle class="ld-tw" cx="159.4" cy="40.6" r="5" fill="#fff8ec" style="animation-delay:1.26s" />
+          </svg>
+        </div>
+      </div>
+      <div class="ld-text">
+        <p class="ld-kicker">Rotaract presents</p>
+        <p class="ld-title">Ipadayun An Pasko</p>
+        <span class="ld-pill">7.0</span>
+      </div>
+      <div class="ld-stars" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path class="ld-star" d="M12 1 L14.65 8.36 L22.46 8.6 L16.28 13.39 L18.47 20.9 L12 16.5 L5.53 20.9 L7.72 13.39 L1.54 8.6 L9.35 8.36 Z" fill="#f3d27a" /></svg>
+        <svg viewBox="0 0 24 24"><path class="ld-star" d="M12 1 L14.65 8.36 L22.46 8.6 L16.28 13.39 L18.47 20.9 L12 16.5 L5.53 20.9 L7.72 13.39 L1.54 8.6 L9.35 8.36 Z" fill="#fff8ec" /></svg>
+        <svg viewBox="0 0 24 24"><path class="ld-star" d="M12 1 L14.65 8.36 L22.46 8.6 L16.28 13.39 L18.47 20.9 L12 16.5 L5.53 20.9 L7.72 13.39 L1.54 8.6 L9.35 8.36 Z" fill="#f3d27a" /></svg>
+      </div>
+      <p class="ld-sub">Opening the organizer panel</p>
+    </div>
+    <div class="ld-clubs" aria-hidden="true"><img src="logos/rotaract-calbayog.png" alt="" /><img src="logos/rotaract-nwssu.png" alt="" /></div>
+  </div>
+
+  <!-- LOGIN -->
+  <div id="loginView" class="public login-page hidden">
+    <div id="loginScene" class="scene" aria-hidden="true"></div>
+    <div class="login-wrap">
+    <div class="login-logos">
+      <img src="logos/rotaract-calbayog.png" alt="Rotaract Club of Greater Calbayog" />
+      <img src="logos/rotaract-nwssu.png" alt="Rotaract Club of Greater Northwest Samar State University" />
+    </div>
+    <form id="loginForm" class="login-card" novalidate>
+      <div class="login-gift">🎁</div>
+      <h1>Organizer Login</h1>
+      <p class="muted">Ipadayun An Pasko admin panel</p>
+      <label class="field"><span class="label">Email</span>
+        <input id="loginEmail" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" required />
+      </label>
+      <label class="field"><span class="label">Password</span>
+        <span class="pw-wrap">
+          <input id="loginPassword" type="password" autocomplete="current-password" required />
+          <button type="button" class="pw-toggle" id="pwToggle" aria-label="Show password">Show</button>
+        </span>
+      </label>
+      <p id="loginMsg" class="alert hidden" role="status"></p>
+      <button type="submit" class="btn btn-block" id="loginBtn">Sign in</button>
+      <div class="login-links">
+        <button type="button" class="link-btn" id="forgotBtn">Forgot password?</button>
+        <a href="index.html">← Back to site</a>
+      </div>
+    </form>
+    </div>
+  </div>
+
+  <!-- SIGNED IN BUT NOT ADMIN -->
+  <div id="notAdmin" class="setup hidden">
+    <div class="setup-card">
+      <h1>Not an admin account</h1>
+      <p><strong id="notAdminEmail"></strong> isn’t on the admin list.</p>
+      <button type="button" class="btn" data-signout>Sign out</button>
+    </div>
+  </div>
+
+  <!-- ADMIN APP -->
+  <div id="adminView" class="admin hidden">
+    <header class="admin-top">
+      <div class="admin-brand">
+        <img class="admin-logo-art" src="images/poster-title.webp" alt="" width="73" height="46" />
+        <div><strong>Organizer panel</strong><small id="adminEventName">Ipadayun An Pasko 7.0</small></div>
+      </div>
+      <nav class="admin-tabs" id="tabs">
+        <a href="#summary" data-tab="summary"><span class="tab-icon" aria-hidden="true">📊</span><span>Summary</span></a>
+        <a href="#donations" data-tab="donations"><span class="tab-icon" aria-hidden="true">💝</span><span>Donations</span></a>
+        <a href="#scan" data-tab="scan"><span class="tab-icon" aria-hidden="true">📷</span><span>Scan receipt</span></a>
+        <a href="#expenses" data-tab="expenses"><span class="tab-icon" aria-hidden="true">🧾</span><span>Expenses</span></a>
+        <a href="#settings" data-tab="settings"><span class="tab-icon" aria-hidden="true">⚙️</span><span>Settings</span></a>
+      </nav>
+      <div class="admin-user">
+        <a href="index.html" class="btn btn-ghost-light btn-sm">View site</a>
+        <button type="button" class="btn btn-ghost-light btn-sm" data-signout>Sign out</button>
+      </div>
+    </header>
+
+    <main class="admin-main">
+      <div id="dataError" class="alert alert-error hidden"></div>
+      <section class="view" data-view="summary"></section>
+      <section class="view hidden" data-view="donations"></section>
+      <section class="view hidden" data-view="scan"></section>
+      <section class="view hidden" data-view="expenses"></section>
+      <section class="view hidden" data-view="settings"></section>
+    </main>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="js/shared.js"></script>
+  <script src="js/ocr.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
