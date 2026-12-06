@@ -43,8 +43,13 @@ Donors use the main link. You use `.../admin.html`.
 
 ## Features
 
-- **Countdown:** flip-style tiles show how much is left to reach ₱100,000, a progress bar, and a
-  days/hours/minutes/seconds countdown to the gift-giving.
+- **Countdown:** flip-style tiles show how much has been raised toward the ₱100,000 goal, a progress
+  bar, and a days/hours/minutes/seconds countdown to the gift-giving.
+- **Donor receipt upload:** donors tap “Upload my receipt”, pick their screenshot and type their name.
+  It waits on the admin **To verify** tab; nothing is public until an admin approves it. Approving
+  records the donation and puts the name on the Wall of Thanks. Needs the latest `firestore.rules`.
+- **Christmas music:** Jingle Bells (public domain) plays after the visitor’s first tap; the gold
+  bell button turns it on/off.
 - **Wall of Thanks:** names scroll up with no amounts. Each donor gets their own message
   (312 different ones before any repeat). Anonymous donors show as “A kind-hearted donor”.
   In Settings you can show names always or only after the goal is reached.
