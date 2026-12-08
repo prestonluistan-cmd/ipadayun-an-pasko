@@ -232,11 +232,16 @@
         <div class="sf-done">
           <div class="sf-done-check" aria-hidden="true">✓</div>
           <h3 class="sf-done-title">Salamat, ${esc(first)}!</h3>
-          <p>We got your receipt. An organizer will check it, then your name goes up on the Wall of Thanks.</p>
+          <p>We got your receipt. Thank you for helping make a child smile this Christmas!</p>
+          <div class="sf-wait" role="note">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+            <div><strong>Please allow 1–2 business days</strong>
+              <span>Every receipt is verified by the finance committee before your name is shown on the Wall of Thanks.</span></div>
+          </div>
           <ol class="sf-steps">
             <li class="on"><b>✓</b><div><strong>Receipt received</strong><small>Just now</small></div></li>
-            <li><b>2</b><div><strong>Organizer checks it</strong><small>Usually within the day</small></div></li>
-            <li><b>3</b><div><strong>Your name on the Wall of Thanks</strong><small>Shown as: ${esc(shownAs)}</small></div></li>
+            <li><b>2</b><div><strong>Verified by the finance committee</strong><small>Takes 1–2 business days</small></div></li>
+            <li><b>3</b><div><strong>Your name on the Wall of Thanks</strong><small>After it’s verified · shown as: ${esc(shownAs)}</small></div></li>
           </ol>
           <button type="button" class="btn-poster" data-close>Back to the page</button>
           <button type="button" class="sf-change" data-again>Upload another receipt</button>

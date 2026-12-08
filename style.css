@@ -3704,6 +3704,41 @@ button {
   max-width: 34ch;
   line-height: 1.5;
 }
+.sf-wait {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border: 2px solid #e2b24a;
+  border-radius: 16px;
+  background: #fff3d6;
+  text-align: left;
+}
+.sf-wait svg {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-top: 1px;
+  fill: none;
+  stroke: #b07f22;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sf-wait strong {
+  display: block;
+  color: #8f0b1d;
+  font-size: 1rem;
+}
+.sf-wait span {
+  display: block;
+  margin-top: 2px;
+  color: #5a3b0b;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
 .sf-steps {
   list-style: none;
   width: 100%;
